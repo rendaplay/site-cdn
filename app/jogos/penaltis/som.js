@@ -9,10 +9,10 @@ const SONS = ["batucada", "torcida", "torcida-forte", "apito", "rufar", "escorre
   "chute", "rede", "trave", "luva", "uuh", "fogos"];
 
 /* Falas que passam por cima da que está tocando. As outras esperam o respiro. */
-const FALA_FORTE = new Set(["classico", "gol", "defesa", "trave", "fora", "frango", "fogo", "placa", "campeao"]);
+const FALA_FORTE = new Set(["classico", "gol", "defesa", "trave", "fora", "frango", "fogo", "placa", "campeao", "muralha", "venceu", "perdeu"]);
 const RESPIRO = 1.2;
 /* Fala que não pode sumir: espera a do gol anterior acabar. */
-const ANUNCIO = new Set(["mortesubita", "decisiva", "campeao"]);
+const ANUNCIO = new Set(["mortesubita", "decisiva", "campeao", "ultima", "venceu", "perdeu"]);
 const VOLUME_TRILHA = 0.75;
 const VOLUME_TORCIDA = 0.35;
 
@@ -39,7 +39,8 @@ const Som = {
     this.narrador = config.narrador !== false;
     this.volume = Math.min(1, Math.max(0, (config.volume ?? 70) / 100));
     this.musica = Math.min(1, Math.max(0, (config.musica ?? 30) / 100));
-    this.falas = window.PENALTIS_FALAS || [];
+    this.falas = config.falas || window.PENALTIS_FALAS || [];
+    this.pasta = config.pastaSom || "";
     /* Chrome e WebView2 podem travar o áudio até o primeiro clique ou tecla
        na janela (o OBS libera sozinho): destrava no primeiro gesto. */
     const destravar = () => {
@@ -116,10 +117,13 @@ const Som = {
         this._buf.set(chave, await c.decodeAudioData(dados));
       } catch (e) { /* sem o arquivo (file://, rede): fica mudo */ }
     };
-    await Promise.all(SONS.map(n => baixar(n, `audio/${n}.mp3`)));
+    /* O Goleiro da Live usa os mesmos efeitos, de outra pasta. */
+    const pasta = this.pasta || "";
+    await Promise.all(SONS.map(n => baixar(n, `${pasta}audio/${n}.mp3`)));
     this.ligarFundo();
-    const fila = this.falas.map(f => f.id);
-    const trabalhar = async () => { while (fila.length) { const id = fila.shift(); await baixar("voz:" + id, `audio/voz/${id}.mp3`); } };
+    /* Fala com `voz` vem de outro lugar; a mesma fala em dois momentos baixa uma vez só. */
+    const fila = [...new Map(this.falas.map(f => [f.id, f.voz || `${pasta}audio/voz/${f.id}.mp3`]))];
+    const trabalhar = async () => { while (fila.length) { const [id, url] = fila.shift(); await baixar("voz:" + id, url); } };
     await Promise.all([trabalhar(), trabalhar(), trabalhar()]);
   },
 

@@ -179,7 +179,8 @@ const Cena = (() => {
     },
     placa(textoA, textoB, corA, corB) {
       const [c, g] = canvas(2048, 64);
-      const blocos = [[textoA, corA], ["PÊNALTIS DA LIVE", "#ffd23a"], [textoB, corB], ["★", "#ffffff"]];
+      const titulo = (Cena.cfg && Cena.cfg.titulo || "Pênaltis da Live").toUpperCase();
+      const blocos = [[textoA, corA], [titulo, "#ffd23a"], [textoB, corB], ["★", "#ffffff"]];
       let x = 0, k = 0;
       g.fillStyle = "#06070d";
       g.fillRect(0, 0, 2048, 64);

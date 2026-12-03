@@ -30,6 +30,7 @@ const JOGOS = [
   { id: "empurra", nome: "Empurra-Empurra", descricao: "O chat empurra os mascotes pra fora do círculo." },
   { id: "torcida", nome: "Maior Torcida do Brasil", descricao: "O chat lota o estádio com a torcida do seu time." },
   { id: "penaltis", nome: "Pênaltis da Live", descricao: "Cada comentário é uma cobrança pro seu time." },
+  { id: "goleiro", nome: "Goleiro da Live", descricao: "Você defende, o chat cobra os pênaltis." },
   { id: "pebolim", nome: "Pebolim Gigante", descricao: "O chat joga o pebolim: cada comentário chuta a bola." },
   { id: "embaixadinha", nome: "Embaixadinha Coletiva", descricao: "Cada comentário é um toque: quem deixar cair perde." },
   { id: "pinball", nome: "Pinball Gigante", descricao: "Comentou, sua bola entra na mesa." },

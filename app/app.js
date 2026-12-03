@@ -179,6 +179,7 @@ async function carregarConta() {
   }
   try {
     app.conta = await pedir(API, "/eu", { cabecalhos: { Authorization: "Bearer " + sessao } });
+    contaEm = Date.now();
   } catch (e) {
     if (e.status === 401) { sair(); return; }
     if (!app.conta) {
@@ -193,6 +194,50 @@ async function carregarConta() {
   mostrarInstalar();
   mostrar("tela-inicio");
   retomarLive();
+}
+
+/* App que fica dias aberto mostrava a conta e a lista de jogos de quando abriu:
+   jogo lançado ou liberado depois só aparecia recarregando na mão. Na volta pra
+   frente, parado na lista, confere os dois. */
+const RENOVAR_APOS_MS = 60 * 1000;
+let contaEm = 0;
+
+/* O config.js muda a cada publicação (lista de jogos e endereço da CDN). */
+async function versaoPublicada() {
+  try {
+    const resposta = await fetch("config.js", { method: "HEAD", cache: "no-store" });
+    return resposta.ok ? resposta.headers.get("etag") || resposta.headers.get("last-modified") : null;
+  } catch (e) {
+    return null;
+  }
+}
+const versaoAberta = versaoPublicada();
+
+function retrato(conta) {
+  return JSON.stringify([conta.ativo, conta.canal, conta.plano, conta.jogos, conta.segurados]);
+}
+
+async function renovar() {
+  const parado = () => !app.aoVivo && app.conta && !$("tela-inicio").hidden;
+  if (!parado() || Date.now() - contaEm < RENOVAR_APOS_MS) return;
+  contaEm = Date.now();
+  const [aberta, publicada] = await Promise.all([versaoAberta, versaoPublicada()]);
+  if (!parado()) return;
+  if (aberta && publicada && aberta !== publicada) { location.reload(); return; }
+  let conta;
+  try {
+    conta = await pedir(API, "/eu", { cabecalhos: { Authorization: "Bearer " + guardado.ler("sessao") } });
+  } catch (e) {
+    if (e.status === 401) sair();
+    return;
+  }
+  if (!parado() || retrato(conta) === retrato(app.conta)) return;
+  app.conta = conta;
+  // montarInicio repõe o @ salvo: o que estava sendo digitado fica.
+  const digitado = $("campo-tiktok").value;
+  montarInicio();
+  $("campo-tiktok").value = digitado;
+  aoDigitarArroba();
 }
 
 /* O iOS fecha a aba enquanto o TikTok transmite e recarrega a página na volta:
@@ -951,6 +996,7 @@ function aoVoltar() {
   reajustarAosPoucos();
   if (app.aoVivo && !app.trava) manterTelaAcesa();
   setTimeout(pedirTelaCheia, 300);
+  renovar();
 }
 
 /* No Android o sistema mata a página parada atrás do TikTok sem aviso: o que

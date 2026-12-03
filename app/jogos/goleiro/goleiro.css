@@ -1,0 +1,214 @@
+/* Goleiro da Live: grafismo de transmissão de futebol. Barras chapadas e
+   inclinadas, letra condensada em itálico, nada de vidro nem brilho. O que
+   chama atenção é o gol de baixo: é o controle do streamer, a urna do chat e
+   a barra de pressão (no travessão) ao mesmo tempo.
+   Palco fixo de 1080 de largura (1920 a 2520 de altura); o que fica embaixo
+   é ancorado no rodapé pra subir junto em celular mais comprido. */
+
+@font-face { font-family: "Barlow Condensed"; src: url("fontes/BarlowCondensed-ExtraBoldItalic.ttf") format("truetype"); font-weight: 800; font-style: italic; font-display: block; }
+@font-face { font-family: "Barlow Condensed"; src: url("fontes/BarlowCondensed-Bold.ttf") format("truetype"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Barlow Condensed"; src: url("fontes/BarlowCondensed-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: block; }
+
+:root {
+  --preto: #000;
+  --branco: #fff;
+  --placa: #ffd400;
+  --apito: #e4002b;
+  --painel: rgba(0, 0, 0, .92);
+  --letra: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --c1: #888; --c2: #444; --cor-texto: #fff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+body { font-family: var(--letra); color: var(--branco); -webkit-font-smoothing: antialiased; }
+
+.palco { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; transform-origin: 0 0; background: #050913; user-select: none; touch-action: manipulation; }
+#campo { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Faixa com as duas cores do time, no lugar de escudo. */
+.listra { flex: none; width: 16px; align-self: stretch; background: linear-gradient(var(--c1) 0 60%, var(--c2) 60%); }
+
+/* ───────── placar ───────── */
+
+.placar { position: absolute; left: 36px; right: 36px; top: 40px; }
+.placar .linha { display: flex; height: 112px; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35)); }
+.placar .lado { flex: 1; display: flex; align-items: center; gap: 22px; padding: 0 34px; font: 800 italic 54px/1 var(--letra); }
+.placar .goleiro { background: var(--preto); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.placar .goleiro .pontos { color: var(--placa); }
+.placar .chat { justify-content: flex-end; background: var(--c1); color: var(--cor-texto); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+.placar .pontos { font-size: 104px; min-width: 64px; text-align: center; }
+.placar .pontos.pulou { animation: pulo .6s cubic-bezier(.2, 2, .4, 1); }
+@keyframes pulo { 35% { transform: scale(1.45); } }
+.placar .meio {
+  width: 150px; margin: 0 -8px; z-index: 1; display: grid; place-content: center; text-align: center;
+  background: var(--branco); color: var(--preto); font: 700 26px/1 var(--letra);
+}
+.placar .meio b { display: block; font: 800 italic 50px/1 var(--letra); }
+
+.placar .marcas { display: flex; gap: 8px; margin-top: 12px; padding: 0 4px; list-style: none; }
+.placar .marcas li { flex: 1; height: 14px; background: rgba(0, 0, 0, .5); transform: skewX(-14deg); }
+.placar .marcas li.salvou { background: var(--placa); }
+.placar .marcas li.gol { background: var(--branco); }
+.placar .marcas li.agora { background: transparent; box-shadow: inset 0 0 0 3px var(--branco); }
+
+/* ───────── cobrador (gerador de caracteres) ───────── */
+
+.cobrador { position: absolute; left: 36px; top: 222px; width: 860px; animation: entra .35s cubic-bezier(.2, 1.2, .4, 1); }
+@keyframes entra { from { transform: translateX(-110%); } }
+.cobrador .nome { display: flex; height: 108px; }
+.cobrador .num {
+  flex: none; width: 124px; display: grid; place-items: center; background: var(--c1); color: var(--cor-texto);
+  font: 800 italic 82px/1 var(--letra); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.cobrador .arroba {
+  flex: 1; min-width: 0; margin-left: -6px; display: flex; align-items: center; padding: 0 40px 0 30px;
+  background: var(--branco); color: var(--preto); font: 800 italic 70px/1 var(--letra);
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.cobrador .arroba span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cobrador .time { display: inline-flex; align-items: center; gap: 14px; height: 54px; padding: 0 34px 0 0; background: var(--preto); font: 700 34px/1 var(--letra); }
+.cobrador .time .listra { width: 12px; }
+
+.ordem { position: absolute; left: 36px; right: 36px; top: 404px; }
+.ordem .texto {
+  display: inline-block; padding: 14px 48px 16px 28px; font: 800 italic 56px/1 var(--letra);
+  background: var(--placa); color: var(--preto); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.ordem.chat .texto { background: var(--c1); color: var(--cor-texto); }
+.ordem .tempo { height: 10px; margin-top: 8px; width: 640px; background: rgba(0, 0, 0, .55); }
+.ordem .tempo i { display: block; height: 100%; background: var(--branco); }
+.ordem .tempo.acabando i { background: var(--apito); }
+
+/* ───────── o gol de baixo ───────── */
+
+.baixo { position: absolute; left: 36px; right: 36px; bottom: 34px; }
+
+.trave { position: relative; height: 340px; padding: 40px 22px 0; }
+.trave::after { content: ""; position: absolute; left: -36px; right: -36px; bottom: -3px; height: 6px; background: rgba(255, 255, 255, .7); }
+.trave .travessao { position: absolute; left: 0; right: 0; top: 0; height: 40px; background: var(--branco); overflow: hidden; z-index: 1; }
+.trave .travessao i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--apito); transition: width .25s; }
+.trave .travessao span { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 30px; font: 700 30px/1 var(--letra); color: var(--preto); }
+.trave .travessao.cheia span { color: var(--branco); }
+.trave .poste { position: absolute; top: 0; bottom: 0; width: 22px; background: var(--branco); z-index: 1; }
+.trave .poste.e { left: 0; }
+.trave .poste.d { right: 0; }
+.trave.pressionado .travessao { animation: treme .1s infinite; }
+@keyframes treme { 50% { transform: translateX(4px); } }
+
+.zonas { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); height: 100%; }
+.zona {
+  position: relative; border: 0; cursor: pointer; color: var(--branco); overflow: hidden;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .18) 0 2px, transparent 2px 28px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, .18) 0 2px, transparent 2px 28px),
+    rgba(0, 0, 0, .6);
+  font: 800 italic 64px/1 var(--letra);
+}
+.zona + .zona { box-shadow: inset 3px 0 0 rgba(255, 255, 255, .3); }
+.zona:focus-visible { outline: 6px solid var(--placa); outline-offset: -6px; }
+.zona .rotulo, .zona .votos { position: relative; z-index: 1; }
+.zona .votos { display: block; margin-top: 10px; font: 700 40px/1 var(--letra); }
+.zona .enche { position: absolute; inset: auto 0 0 0; height: 0; background: var(--c1); transition: height .3s; }
+
+.trave.espera .zona, .trave.travado .zona { color: rgba(255, 255, 255, .3); }
+.trave.livre .zona:active { background-color: rgba(255, 212, 0, .45); }
+.trave.livre .zonas { animation: chama 1s ease-in-out infinite; }
+@keyframes chama { 50% { box-shadow: inset 0 0 0 8px var(--placa); } }
+.trave .aviso {
+  position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -50%);
+  padding: 16px 46px 18px 34px; background: var(--placa); color: var(--preto); white-space: nowrap;
+  font: 800 italic 50px/1 var(--letra); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.trave .zona.escolhida { background: var(--placa); color: var(--preto); }
+.trave.votando .zona { color: var(--cor-texto); }
+
+.dica { margin-top: 20px; text-align: center; font: 700 38px/1.15 var(--letra); text-shadow: 0 2px 0 #000, 0 0 14px rgba(0, 0, 0, .9); }
+.dica.anuncio { width: fit-content; max-width: 100%; margin: 20px auto 0; padding: 10px 30px; background: var(--placa); color: var(--preto); text-shadow: none; transform: skewX(-8deg); }
+
+/* ───────── resultado ───────── */
+
+.resultado { position: absolute; left: 0; right: 0; top: 37%; pointer-events: none; text-align: center; }
+.resultado .faixa {
+  padding: 10px 0 22px; background: var(--c1); color: var(--cor-texto); transform: skewY(-4deg);
+  font: 800 italic 240px/.9 var(--letra); box-shadow: 0 14px 0 rgba(0, 0, 0, .35);
+  animation: varre .45s cubic-bezier(.2, 1, .3, 1);
+}
+.resultado.defesa .faixa { background: var(--placa); color: var(--preto); }
+.resultado.fora .faixa, .resultado.trave .faixa { background: var(--branco); color: var(--preto); font-size: 180px; }
+.resultado .legenda { display: inline-block; margin-top: 18px; padding: 12px 34px; background: var(--preto); font: 700 46px/1 var(--letra); transform: skewY(-4deg); }
+.resultado.parado .faixa { animation: none; }
+@keyframes varre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* ───────── tabela e fila ───────── */
+
+.quadro { position: absolute; left: 36px; right: 36px; top: 222px; }
+.quadro .cabeca { display: flex; align-items: flex-end; }
+.quadro .cabeca h2 { padding: 16px 48px 18px 26px; background: var(--placa); color: var(--preto); font: 800 italic 52px/1 var(--letra); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.quadro .cabeca span { margin-left: auto; padding: 0 6px 10px; font: 700 30px/1 var(--letra); text-shadow: 0 2px 0 #000; }
+.quadro .tabela { margin-top: 8px; background: var(--painel); }
+.quadro .titulos, .quadro li { display: grid; grid-template-columns: 70px 16px 1fr 130px 110px; align-items: center; }
+.quadro .titulos { height: 46px; font: 600 26px/1 var(--letra); color: rgba(255, 255, 255, .6); }
+.quadro .titulos span:nth-child(n+4) { text-align: right; }
+.quadro .titulos span:last-child, .quadro li .val { padding-right: 26px; }
+.quadro ol { list-style: none; }
+.quadro li { height: 80px; border-top: 2px solid rgba(255, 255, 255, .1); font: 700 42px/1 var(--letra); }
+.quadro li .pos { text-align: center; font: 800 italic 42px/1 var(--letra); color: rgba(255, 255, 255, .55); }
+.quadro li:first-child .pos { color: var(--placa); }
+.quadro li .nome { padding-left: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quadro li .extra { text-align: right; font: 600 32px/1 var(--letra); color: rgba(255, 255, 255, .65); }
+.quadro li .val { text-align: right; font: 800 italic 52px/1 var(--letra); }
+
+/* ───────── convite ───────── */
+
+.convite { position: absolute; left: 36px; right: 36px; top: 222px; }
+.convite h2 { display: inline-block; padding: 18px 56px 22px 28px; background: var(--placa); color: var(--preto); font: 800 italic 104px/.92 var(--letra); clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+.convite p { display: block; width: fit-content; margin-top: 6px; padding: 14px 30px; background: var(--preto); font: 700 42px/1.1 var(--letra); }
+.convite .times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; }
+.convite .times span { display: flex; align-items: center; gap: 18px; height: 78px; background: var(--painel); font: 800 italic 50px/1 var(--letra); }
+
+/* ───────── fim da partida ───────── */
+
+.fim { position: absolute; left: 36px; right: 36px; top: 222px; }
+.fim h2 { display: inline-block; padding: 20px 60px 24px 28px; background: var(--placa); color: var(--preto); font: 800 italic 124px/.9 var(--letra); clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
+.fim.chat h2 { background: var(--branco); }
+.fim .final { display: block; width: fit-content; margin-top: 6px; padding: 14px 30px; background: var(--preto); font: 800 italic 58px/1 var(--letra); }
+.fim dl { margin-top: 16px; background: var(--painel); }
+.fim dl div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 20px; padding: 20px 30px; }
+.fim dl div + div { border-top: 2px solid rgba(255, 255, 255, .1); }
+.fim dt { font: 600 36px/1.1 var(--letra); color: rgba(255, 255, 255, .7); }
+.fim dd { font: 800 italic 52px/1 var(--letra); text-align: right; }
+.fim dd small { display: block; margin-top: 6px; font: 600 30px/1 var(--letra); color: var(--placa); }
+
+@media (prefers-reduced-motion: reduce) {
+  .trave.livre .zonas, .trave.pressionado .travessao, .cobrador, .resultado .faixa { animation: none; }
+}
+
+.pausa { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .55); font: 800 italic 120px/1 var(--letra); color: var(--placa); }
+.pausa[hidden] { display: none; }
+
+/* ───────── painel (P) ───────── */
+
+.painel {
+  position: absolute; inset: 60px; z-index: 20; overflow: auto; cursor: default; user-select: text;
+  background: #f4f4f4; color: var(--preto);
+  padding: 40px 44px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  font: 600 24px/1.25 var(--letra);
+  display: grid; gap: 18px; align-content: start;
+}
+.painel h2 { font: italic 800 60px/1 var(--letra); text-transform: uppercase; }
+.painel .sub { margin-top: -8px; color: #555; }
+.painel fieldset { border: 3px solid var(--preto); padding: 14px 18px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+.painel legend { font: italic 800 28px/1 var(--letra); text-transform: uppercase; padding: 0 8px; background: var(--placa); }
+.painel label { display: grid; gap: 4px; font-size: 21px; font-weight: 700; }
+.painel label.cheia { grid-column: 1 / -1; }
+.painel label.linha { display: flex; align-items: center; gap: 10px; grid-column: 1 / -1; }
+.painel input[type=text], .painel input[type=number] { font: 600 24px var(--letra); padding: 8px 12px; border: 2px solid #999; background: #fff; width: 100%; }
+.painel input:focus-visible, .painel button:focus-visible { outline: 3px solid var(--apito); outline-offset: 2px; }
+.painel input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--preto); }
+.painel .botoes { display: flex; gap: 12px; flex-wrap: wrap; }
+.painel button { font: italic 800 24px var(--letra); text-transform: uppercase; padding: 12px 22px; border: 3px solid var(--preto); background: #fff; cursor: pointer; }
+.painel button.principal { background: var(--preto); color: var(--placa); }
+.painel .atalhos { display: grid; gap: 6px; color: #333; font-size: 21px; }
+.painel kbd { display: inline-block; min-width: 30px; text-align: center; font: 700 19px var(--letra); padding: 2px 7px; border: 2px solid #999; background: #fff; }

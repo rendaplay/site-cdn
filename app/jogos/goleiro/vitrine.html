@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vitrine · Goleiro da Live</title>
+<link rel="stylesheet" href="goleiro.css">
+</head>
+<body>
+<div id="palco" class="palco">
+  <canvas id="campo" aria-hidden="true"></canvas>
+  <header class="placar" hidden></header>
+  <section class="cobrador" hidden></section>
+  <div class="ordem" hidden></div>
+  <section class="quadro" hidden></section>
+  <section class="convite" hidden></section>
+  <div class="resultado" hidden></div>
+  <section class="fim" hidden></section>
+  <div class="baixo">
+    <div class="trave espera"></div>
+    <div class="dica"></div>
+  </div>
+</div>
+<pre id="erros" style="position:fixed;left:0;right:0;bottom:0;font:14px monospace;color:#fff;background:#b00;white-space:pre-wrap;margin:0"></pre>
+<script>
+  /* ?momento=convite|goleiro|chute|coletiva|gol|defesa|tabela|fila|fim&t=segundos
+     Foto parada de cada momento, com sorteio de semente fixa. */
+  const erros = document.getElementById("erros");
+  addEventListener("error", e => { erros.textContent += `${e.message} (${e.filename}:${e.lineno})\n`; });
+  let semente = 7;
+  Math.random = () => ((semente = (semente * 16807) % 2147483647) - 1) / 2147483646;
+</script>
+<script src="../penaltis/vendor/three.min.js"></script>
+<script src="../penaltis/preset.js"></script>
+<script src="regras.js"></script>
+<script src="../penaltis/personagens.js"></script>
+<script src="../penaltis/cena.js"></script>
+<script src="preset.js"></script>
+<script src="hud.js"></script>
+<script>
+(async () => {
+  try { await Promise.all(['italic 800 40px "Barlow Condensed"', '700 40px "Barlow Condensed"', '600 40px "Barlow Condensed"'].map(f => document.fonts.load(f))); } catch (e) { /* fonte reserva */ }
+  const url = new URLSearchParams(location.search);
+  const momento = url.get("momento") || "goleiro";
+  const cfg = JSON.parse(JSON.stringify(GOLEIRO_PRESETS.brasileirao));
+  const time = id => cfg.times.find(x => x.id === id);
+  const A = time(url.get("time") || "flamengo");
+
+  const W = 1080, H = Math.min(2520, Math.max(1920, Math.round(W * innerHeight / innerWidth)));
+  const palco = document.getElementById("palco");
+  palco.style.height = `${H}px`;
+  palco.style.transform = `scale(${Math.min(innerWidth / W, innerHeight / H)})`;
+
+  Cena.montar(document.getElementById("campo"), cfg);
+  Cena.aplicarFormato(W, H);
+  Hud.montar(palco, cfg);
+
+  const render = Cena.renderer.render.bind(Cena.renderer);
+  Cena.renderer.render = () => {};
+  const passo = 1 / 60;
+  const andar = s => { for (let i = 0; i < Math.round(s / passo); i++) Cena.quadro(passo, 0, { pressao: { [A.id]: 0.5 } }); };
+
+  Cena.classico(A, cfg.streamer);
+  andar(1.5);
+
+  const joao = { nome: "@joao_fut", time: A.id, numero: 10 };
+  const serie = ["salvou", "gol", "gol", "salvou", "gol", "salvou"];
+  Hud.placar(3, 3, 7, serie, A.id);
+  Hud.pressao(0.45);
+  Hud.botoes("espera");
+  Hud.dica("Comente a sigla do seu time pra entrar na fila");
+
+  const lances = {
+    gol: { resultado: "gol", alvo: { col: 1, lin: 1 }, mergulho: { col: -1, lin: 0 } },
+    defesa: { resultado: "defesa", alvo: { col: -1, lin: 0 }, mergulho: { col: -1, lin: 0 } },
+  };
+
+  if (momento === "convite") {
+    Hud.placar(0, 0, 1, [], A.id);
+    Hud.convite(true);
+    Hud.dica("");
+    Cena.ocioso(true);
+    andar(2);
+  } else if (momento === "goleiro" || momento === "chute" || momento === "coletiva") {
+    Cena.batedor({ time: A.id, rival: cfg.streamer.id, batedor: { nome: joao.nome, numero: 10 } });
+    andar(1.2);
+    Hud.cobrador(joao);
+    if (momento === "goleiro") {
+      Hud.ordem("goleiro", "Goleiro escolhendo o lado", 2.6, 4);
+      Hud.botoes("livre");
+      Hud.dica("Toque onde vai pular. O chat não vê");
+    } else {
+      Hud.botoes("travado");
+      if (momento === "coletiva") {
+        Hud.ordem("chat", "Cobrança da torcida: comente esquerda, meio ou direita", 4.2, 7, A.id);
+        Hud.votos({ "-1": 41, 0: 12, 1: 27 }, A.id);
+        Hud.pressao(1);
+        Hud.dica("O voto de @joao_fut vale 3");
+      } else {
+        Hud.ordem("chat", "@joao_fut, comente esquerda, meio ou direita", 4.2, 7, A.id);
+        Hud.dica("Curta a live pra pressionar o goleiro");
+      }
+    }
+  } else if (momento === "gol" || momento === "defesa") {
+    const L = lances[momento];
+    Cena.batedor({ time: A.id, rival: cfg.streamer.id, batedor: { nome: joao.nome, numero: 10 } });
+    andar(0.4);
+    Cena.chute({ time: A.id, rival: cfg.streamer.id, ...L });
+    andar(Number(url.get("t") || (momento === "gol" ? 1.15 : 1.0)));
+    Hud.cobrador(joao);
+    Hud.botoes({ revelar: L.mergulho.col });
+    Hud.resultado(momento, momento === "gol" ? "@joao_fut, +3 pro Flamengo" : "3 defesas seguidas", A.id, true);
+    Hud.placar(momento === "gol" ? 3 : 4, momento === "gol" ? 4 : 3, 7, [...serie, momento === "gol" ? "gol" : "salvou"], A.id);
+    Hud.dica("");
+  } else if (momento === "tabela") {
+    Hud.quadro("Tabela das torcidas", "Brasileirão das Torcidas", ["Gols", "Pts"], [
+      { time: "palmeiras", rotulo: "Palmeiras", valor: "12", extra: "4" },
+      { time: "flamengo", rotulo: "Flamengo", valor: "10", extra: "3" },
+      { time: "corinthians", rotulo: "Corinthians", valor: "9", extra: "3" },
+      { time: "saopaulo", rotulo: "São Paulo", valor: "7", extra: "2" },
+      { time: "vasco", rotulo: "Vasco", valor: "4", extra: "1" },
+    ]);
+  } else if (momento === "fila") {
+    Hud.quadro("Fila de cobradores", "5 na fila", ["", "Time"], [
+      { time: "flamengo", rotulo: "@joao_fut", valor: "FLA" },
+      { time: "corinthians", rotulo: "@maria_1910", valor: "COR" },
+      { time: "palmeiras", rotulo: "@pedro_pv", valor: "PAL" },
+      { time: "gremio", rotulo: "@gaucho.raiz", valor: "GRE" },
+      { time: "vasco", rotulo: "@vascao_rj", valor: "VAS" },
+    ]);
+  } else if (momento === "fim") {
+    Cena.fogos(3);
+    andar(1);
+    Hud.placar(6, 4, 10, ["salvou", "gol", "gol", "salvou", "gol", "salvou", "salvou", "gol", "salvou", "salvou"], A.id);
+    Hud.dica("");
+    Hud.fim(6, 4, [
+      { titulo: "Artilheiro da live", nome: "@joao_fut", valor: "3 gols" },
+      { titulo: "Maior sequência do goleiro", nome: "4 defesas", valor: "recorde da live" },
+      { titulo: "Torcida mais presente", nome: "Palmeiras", valor: "18 pessoas" },
+    ]);
+  }
+  render(Cena.scene, Cena.camera);
+  document.title += " · pronto";
+})().catch(e => { erros.textContent += e.stack + "\n"; });
+</script>
+</body>
+</html>
