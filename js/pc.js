@@ -17,87 +17,21 @@ const PASTA_POSTERS = $('.tela-player').getAttribute('poster').replace(/[^/]+$/,
 const videoDo = (slug) => `${TEXTOS.videos}${slug}.mp4`;
 const posterDo = (slug) => `${PASTA_POSTERS}${slug}.webp`;
 
-// ───────── links e checkout ─────────
+// ───────── links pra conta ─────────
 
-// Os UTMs do anúncio precisam chegar no checkout, senão a venda não é atribuída à campanha.
-function comParametros(base, hrefAtual) {
-  const url = new URL(base);
-  const extras = [new URLSearchParams(location.search)];
-  try { extras.push(new URL(hrefAtual, location.href).searchParams); } catch (e) { /* href relativo sem query */ }
-  for (const params of extras) {
-    for (const [chave, valor] of params) if (!url.searchParams.has(chave)) url.searchParams.set(chave, valor);
+// A compra sai do painel da conta; as UTMs do anúncio vão junto até o checkout.
+for (const link of $$('[data-conta]')) {
+  const url = new URL(link.getAttribute('href'), location.href);
+  for (const [chave, valor] of new URLSearchParams(location.search)) {
+    if (!url.searchParams.has(chave)) url.searchParams.set(chave, valor);
   }
-  return url.toString();
+  link.href = url.toString();
 }
-
-function apontar(link, base) {
-  if (base) link.href = comParametros(base, link.getAttribute('href'));
-}
-
-for (const botao of $$('[data-checkout]')) apontar(botao, CONFIG.checkout[botao.dataset.checkout]);
 for (const link of $$('[data-link]')) if (CONFIG.links[link.dataset.link]) link.href = CONFIG.links[link.dataset.link];
-
-// Sem resposta da API em 1,5 s a página fica na Kiwify, que é o que o HTML já traz.
-const API = 'https://api.rendaplay.com.br';
-
-async function seguirCheckoutAtivo() {
-  const controle = new AbortController();
-  const limite = setTimeout(() => controle.abort(), 1500);
-  try {
-    const resposta = await fetch(`${API}/checkout/provedor`, { signal: controle.signal });
-    if (!resposta.ok) return;
-    const { provedor, links } = await resposta.json();
-    if (!links) return;
-    if (provedor === 'pagou') {
-      for (const botao of $$('[data-checkout]')) {
-        const link = links[botao.dataset.checkout];
-        if (typeof link === 'string' && link.startsWith('https://')) apontar(botao, link);
-      }
-      return;
-    }
-    if (provedor !== 'asaas') return;
-    for (const botao of $$('[data-checkout]')) {
-      const caminho = links[botao.dataset.checkout];
-      if (typeof caminho === 'string' && caminho.startsWith('/pay/')) apontar(botao, new URL(caminho, location.origin).href);
-    }
-  } catch (e) { /* API fora do ar: fica na Kiwify */ } finally {
-    clearTimeout(limite);
-  }
-}
-
-seguirCheckoutAtivo();
-
-// O checkout leva de 1 a 5 s pra desenhar no 4G e no Clarity a pessoa tocava o botão 6 vezes.
-// O texto troca depois do clique: o pixel da UTMify lê o rótulo pra disparar o InitiateCheckout.
-function soltarCheckout(botao) {
-  if (!botao.dataset.rotulo) return;
-  botao.innerHTML = botao.dataset.rotulo;
-  delete botao.dataset.rotulo;
-  botao.classList.remove('abrindo');
-  botao.removeAttribute('aria-busy');
-}
-
-document.addEventListener('click', (e) => {
-  const botao = e.target.closest('a[data-checkout], a[href*="pay.kiwify.com.br"]');
-  if (!botao || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || botao.target === '_blank') return;
-  if (botao.classList.contains('abrindo')) { e.preventDefault(); return; }
-  setTimeout(() => {
-    botao.dataset.rotulo = botao.innerHTML;
-    botao.classList.add('abrindo');
-    botao.setAttribute('aria-busy', 'true');
-    botao.innerHTML = `<span class="giro" aria-hidden="true"></span>${TEXTOS.abrindo}`;
-    setTimeout(() => soltarCheckout(botao), 12000);
-  });
-});
-
-// Quem volta do checkout pelo "voltar" recebe a página do cache, ainda com o botão girando.
-window.addEventListener('pageshow', (e) => {
-  if (e.persisted) for (const botao of $$('a.abrindo')) soltarCheckout(botao);
-});
 
 // No Clarity tinha gente tocando no preço: o cartão inteiro vale como o botão dele.
 for (const plano of $$('.plano')) {
-  const botao = plano.querySelector('[data-checkout]');
+  const botao = plano.querySelector('[data-conta]');
   plano.addEventListener('click', (e) => { if (!e.target.closest('a, button')) botao.click(); });
 }
 
@@ -267,7 +201,7 @@ const modal = $('#modal-jogo');
 const midia = $('.modal-midia', modal);
 const videoModal = $('video', midia);
 const capaModal = $('img', midia);
-const comprarModal = $('[data-checkout]', modal);
+const comprarModal = $('[data-conta]', modal);
 const grade = $('.grade-jogos');
 const capaDo = (slug) => $(`.jogo[data-jogo="${slug}"] img`, grade).src;
 
@@ -302,9 +236,8 @@ grade.addEventListener('click', (e) => {
     li.append(texto);
     return li;
   }));
-  // Copia o href de um botão da página, que já tem as UTMs e o checkout ativo.
-  soltarCheckout(comprarModal);
-  const origem = $('.hero [data-checkout="proPasse"]');
+  // Copia o href de um botão da página, que já tem as UTMs.
+  const origem = $('.hero [data-conta="proPasse"]');
   if (origem) comprarModal.href = origem.href;
   comprarModal.dataset.cta = `modal_${slug}`;
   midia.classList.toggle('sem-video', !jogo.video);
