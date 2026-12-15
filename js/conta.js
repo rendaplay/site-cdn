@@ -3,7 +3,9 @@ const $$ = (seletor, raiz = document) => [...raiz.querySelectorAll(seletor)];
 
 const T = JSON.parse($('#textos').textContent);
 const PARAMS = new URLSearchParams(location.search);
-const API = PARAMS.get('api') || 'https://api.rendaplay.com.br';
+// ?api= só vale na máquina de teste: no domínio de verdade um link com ?api= mandaria a senha pra outro servidor.
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+const API = (LOCAL && PARAMS.get('api')) || 'https://api.rendaplay.com.br';
 const CHAVE_SESSAO = 'rendaplay.conta.sessao';
 const CHAVE_EMAIL = 'rendaplay.conta.email';
 const CHAVE_UTM = 'rendaplay.conta.utm';
